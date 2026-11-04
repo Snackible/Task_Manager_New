@@ -1,6 +1,7 @@
 import { getDashboardData } from "../lib/dashboardData.js";
 import { generateReport } from "../lib/aiReport.js";
 import { saveReport, loadReport } from "../lib/reportStore.js";
+import { requireSession } from "../lib/session.js";
 
 // Gemini calls (plus the built-in overload retry/backoff in aiReport.js)
 // can comfortably take under a minute even in the worst case, well within
@@ -17,6 +18,7 @@ function reportExtraParam(type, week, day) {
 }
 
 export default async function handler(req, res) {
+  if (!requireSession(req, res)) return;
   const scope = (req.query && req.query.scope) || "total";
   const rawType = req.query && req.query.type;
   const type = ["plan", "eow", "eod"].includes(rawType) ? rawType : "summary";

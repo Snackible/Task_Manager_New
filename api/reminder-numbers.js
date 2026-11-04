@@ -1,6 +1,8 @@
 import { loadReminderNumbers, saveReminderNumber } from "../lib/reminderStore.js";
+import { requireSession } from "../lib/session.js";
 
 export default async function handler(req, res) {
+  if (!requireSession(req, res)) return;
   if (req.method === "GET") {
     try {
       const numbers = await loadReminderNumbers();

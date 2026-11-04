@@ -130,6 +130,10 @@ function renderReportPanel(reportText, dateLabel) {
 
 async function loadData() {
   const res = await fetch("/api/tasks");
+  if (res.status === 401) {
+    window.location.replace("/login.html?next=" + encodeURIComponent(window.location.pathname));
+    throw new Error("Not authenticated");
+  }
   if (!res.ok) throw new Error(`API error ${res.status}`);
   return res.json();
 }
@@ -2241,6 +2245,15 @@ loadData()
     hideLoadingOverlay();
   });
 loadReminderNumbersFromServer(); // independent of the dashboard data load above — reminder numbers aren't part of it
+
+document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+  try {
+    await fetch("/api/logout", { method: "POST" });
+  } catch {
+    // ignore — redirecting below either way
+  }
+  window.location.href = "/login.html";
+});
 
 // "Saturday, 10 October · Week 41" under the page title (ISO week number).
 function renderHeaderDate() {

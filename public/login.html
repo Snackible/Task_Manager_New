@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sign in — Task Tracker Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2040%2040'%3E%3Crect%20width%3D'40'%20height%3D'40'%20rx%3D'11'%20fill%3D'%2312141c'%2F%3E%3Ccircle%20cx%3D'20'%20cy%3D'20'%20r%3D'12'%20fill%3D'none'%20stroke%3D'%233a3f4d'%20stroke-width%3D'3.6'%2F%3E%3Ccircle%20cx%3D'20'%20cy%3D'20'%20r%3D'12'%20fill%3D'none'%20stroke%3D'%239085e9'%20stroke-width%3D'3.6'%20stroke-linecap%3D'round'%20stroke-dasharray%3D'55%2020.4'%20transform%3D'rotate(-90%2020%2020)'%2F%3E%3Cpath%20d%3D'M14.8%2020.6l3.8%203.8%206.8-8'%20fill%3D'none'%20stroke%3D'%23f2f4f7'%20stroke-width%3D'3'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/styles.css" />
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem("theme");
+      if (saved === "light" || saved === "dark") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    } catch (e) {}
+  })();
+</script>
+<style>
+  .login-shell {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    position: relative;
+    z-index: 1;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+  }
+  .login-mark {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 16px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    padding: 6px;
+    background: linear-gradient(155deg, var(--surface-2), var(--panel-bg));
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--sheen), var(--shadow), 0 0 26px -8px var(--glow-accent);
+  }
+  .login-mark svg { width: 100%; height: 100%; display: block; }
+  .login-card h1 {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+    color: var(--text-primary);
+  }
+  .login-card p.sub {
+    margin: 0 0 22px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .login-form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+  .login-form label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+    display: block;
+  }
+  .login-form .text-input { width: 100%; padding: 10px 12px; font-size: 14px; }
+  .login-error {
+    font-size: 13px;
+    color: var(--status-overdue);
+    min-height: 18px;
+    text-align: left;
+  }
+  .login-submit { width: 100%; justify-content: center; margin-top: 4px; }
+</style>
+</head>
+<body>
+  <div class="bg-scene" aria-hidden="true">
+    <span class="bg-blob b1"></span>
+    <span class="bg-blob b2"></span>
+    <span class="bg-blob b3"></span>
+    <span class="bg-blob b4"></span>
+  </div>
+
+  <div class="login-shell">
+    <div class="panel login-card">
+      <div class="login-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="12" fill="none" stroke-width="3.6" style="stroke:var(--text-primary)" opacity="0.14"/>
+          <circle cx="20" cy="20" r="12" fill="none" stroke-width="3.6" stroke-linecap="round" style="stroke:var(--accent-violet)" stroke-dasharray="55 20.4" transform="rotate(-90 20 20)"/>
+          <path d="M14.8 20.6l3.8 3.8 6.8-8" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--text-primary)"/>
+        </svg>
+      </div>
+      <h1>Task Tracker Dashboard</h1>
+      <p class="sub">Sign in to continue</p>
+      <form class="login-form" id="loginForm" autocomplete="off">
+        <div>
+          <label for="username">Username</label>
+          <input class="text-input" id="username" name="username" type="text" autocomplete="username" required />
+        </div>
+        <div>
+          <label for="password">PIN</label>
+          <input class="text-input" id="password" name="password" type="password" inputmode="numeric" autocomplete="current-password" required />
+        </div>
+        <p class="login-error" id="loginError"></p>
+        <button class="btn btn-ai login-submit" type="submit" id="loginSubmit">
+          <span id="loginSubmitLabel">Sign in</span>
+          <span class="btn-ai-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const errorEl = document.getElementById("loginError");
+    const submitBtn = document.getElementById("loginSubmit");
+    const submitLabel = document.getElementById("loginSubmitLabel");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.textContent = "";
+      submitBtn.disabled = true;
+      submitLabel.textContent = "Signing in…";
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errorEl.textContent = json.error || "Couldn't sign in.";
+          submitBtn.disabled = false;
+          submitLabel.textContent = "Sign in";
+          return;
+        }
+        const params = new URLSearchParams(window.location.search);
+        window.location.href = params.get("next") || "/";
+      } catch (err) {
+        errorEl.textContent = "Network error — try again.";
+        submitBtn.disabled = false;
+        submitLabel.textContent = "Sign in";
+      }
+    });
+  </script>
+</body>
+</html>
