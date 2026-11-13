@@ -1,9 +1,8 @@
 import { getDashboardData } from "../lib/dashboardData.js";
 import { buildTaskList } from "../lib/taskList.js";
-import { requireSession } from "../lib/session.js";
 
+// Deliberately unauthenticated — see api/tasks.js for why.
 export default async function handler(req, res) {
-  if (!requireSession(req, res)) return;
   try {
     const { rawSheets } = await getDashboardData();
     const scope = (req.query && req.query.scope) || "total";

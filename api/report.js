@@ -18,7 +18,6 @@ function reportExtraParam(type, week, day) {
 }
 
 export default async function handler(req, res) {
-  if (!requireSession(req, res)) return;
   const scope = (req.query && req.query.scope) || "total";
   const rawType = req.query && req.query.type;
   const type = ["plan", "eow", "eod"].includes(rawType) ? rawType : "summary";
@@ -27,6 +26,7 @@ export default async function handler(req, res) {
   const extra = reportExtraParam(type, week, day);
 
   if (req.method === "GET") {
+    // Deliberately unauthenticated — see api/tasks.js for why.
     // Restores whatever was last generated for this exact scope/type/week
     // combo, so the report panel survives a reload without asking Gemini
     // again. report: null (not a 404) when nothing's been generated yet for
@@ -45,6 +45,8 @@ export default async function handler(req, res) {
     res.status(405).json({ error: "Method not allowed" });
     return;
   }
+  // POST stays session-protected: it costs a real Gemini call, unlike GET.
+  if (!requireSession(req, res)) return;
   try {
     const { payload, rawSheets } = await getDashboardData();
     const { text: report, dateLabel } = await generateReport(payload, rawSheets, scope, type, week, day);
