@@ -115,6 +115,20 @@ export const SHEETS = [
     fetcher: fetchEcommPlannerRows,
   },
   {
+    key: "ops",
+    name: "Ops",
+    // Shared privately with the service account (not published to the web,
+    // unlike most other teams here) — read via the Sheets API, same
+    // credentials already used for the Users-sheet login. "Daily tracker" is
+    // the task-shaped tab; its header already matches the standard columns
+    // (Task/Assigned by/Assigned to/Date/Deadline/Status/Notes - "Date" is
+    // an existing alias for Date Received, see lib/taskList.js). The sheet's
+    // other tab, "Monthly plan", is empty with no header yet, so it's left
+    // out for now.
+    sheetId: "1y3J0P8kWCTKsUyVQyONZQf5zYEJr0veFK6x0G9qXtK8",
+    tab: "Daily tracker",
+  },
+  {
     key: "finance",
     name: "Finance",
     sheetId: "1Eba1mtyjN0eF657EtkxHCuZZfDSn-ng0XYr2cbfX63o",
