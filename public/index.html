@@ -106,6 +106,14 @@
       </div>
     </header>
 
+    <div class="view-switch-row">
+      <div class="seg-toggle view-switch" id="viewSwitch" aria-label="Dashboard view">
+        <button type="button" class="seg-btn active" data-view="dashboard">Dashboard</button>
+        <button type="button" class="seg-btn" data-view="projects">Project Board</button>
+      </div>
+    </div>
+
+    <div id="dashboardView">
     <div class="control-row">
       <nav class="tab-bar" id="tabBar" aria-label="Team selector">
         <div class="tab-indicator" id="tabIndicator"></div>
@@ -273,6 +281,43 @@
     </section>
 
     <footer class="page-footer" id="footer"></footer>
+    </div>
+
+    <section class="panel" id="projectBoardPanel" hidden>
+      <div class="panel-header">
+        <h2>Project Board</h2>
+        <div class="panel-actions">
+          <button class="btn btn-ai" id="addProjectBtn" type="button">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>New project</span>
+            <span class="btn-ai-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+          </button>
+        </div>
+      </div>
+      <p class="project-board-intro">Cross-department view of shared projects — see where each department stands and what's holding it up, and nudge whoever's stuck.</p>
+      <div id="projectBoardList"></div>
+    </section>
+  </div>
+
+  <div class="modal-overlay" id="projectModalOverlay" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+      <h3 id="projectModalTitle">
+        <svg class="modal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New Project</span>
+      </h3>
+      <label class="modal-label" for="projectNameInput">Project name</label>
+      <input class="text-input modal-input" id="projectNameInput" type="text" placeholder="e.g. Checkout Revamp" />
+      <label class="modal-label" for="projectOwnerInput">Owner</label>
+      <input class="text-input modal-input" id="projectOwnerInput" type="text" placeholder="Who's driving this" />
+      <label class="modal-label" for="projectTargetInput">Target date</label>
+      <input class="text-input modal-input" id="projectTargetInput" type="date" />
+      <label class="modal-label">Departments involved</label>
+      <div class="project-dept-picker" id="projectDeptPicker"></div>
+      <div class="modal-actions">
+        <button class="btn" id="projectCancelBtn" type="button">Cancel</button>
+        <button class="btn btn-ai" id="projectCreateBtn" type="button">Create project<span class="btn-ai-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
+      </div>
+    </div>
   </div>
 
   <div class="modal-overlay" id="reminderModalOverlay" hidden>

@@ -1857,3 +1857,116 @@ button.badge-btn.active { box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 
 }
 :root[data-theme="dark"] .bg-scene { display: block; }
 :root[data-theme="dark"] body { background-image: none; }
+
+/* ---- Project Board ---- */
+.view-switch-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 18px;
+}
+
+.project-board-intro {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.project-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-raised);
+  padding: 16px 18px 18px;
+  margin-bottom: 16px;
+}
+.project-card:last-child { margin-bottom: 0; }
+
+.project-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.project-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.project-card-title h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.project-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.project-delete-btn { width: 29px; height: 29px; color: var(--text-muted); }
+.project-delete-btn:hover { color: var(--status-overdue); }
+
+table.project-dept-table th:nth-child(4) { width: 34%; }
+.project-dept-row.is-stuck { background: color-mix(in srgb, var(--status-overdue) 6%, transparent); }
+.project-dept-row.is-stuck:hover { background: color-mix(in srgb, var(--status-overdue) 10%, transparent); }
+.project-status-select { min-width: 148px; }
+.project-comment-cell { min-width: 220px; }
+.project-comment-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 34px;
+  line-height: 1.45;
+  font-family: var(--font-body);
+}
+.project-updated-cell { white-space: nowrap; }
+.row-actions { display: flex; gap: 2px; white-space: nowrap; }
+.row-actions .btn-icon-only { width: 29px; height: 29px; }
+.project-remove-dept-btn:hover { color: var(--status-overdue); }
+.project-remind-btn:hover { color: #25d366; }
+
+.project-add-dept {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+.project-add-dept-select { max-width: 200px; }
+
+.project-dept-picker {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 14px;
+  margin-top: 4px;
+}
+.project-dept-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.project-dept-check input { accent-color: var(--accent-violet); width: 15px; height: 15px; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .project-dept-table, .project-dept-table thead { display: none; }
+  .project-dept-table tbody, .project-dept-table tr, .project-dept-table td { display: block; width: 100%; }
+  .project-dept-row {
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+  .project-dept-table td { border-bottom: none; padding: 5px 0; }
+  .project-dept-table td.team-name { font-size: 14px; }
+  .row-actions { justify-content: flex-end; }
+}

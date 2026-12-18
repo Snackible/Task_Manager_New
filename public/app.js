@@ -2060,11 +2060,19 @@ function waLink(number, text) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
+// Which "slot" the open modal is currently saving its phone number against —
+// a team scope (persisted server-side, see reminderNumbersCache above) or a
+// Project Board department (persisted locally, see projectReminderNumbers
+// below). Set by whichever opener ran last; persistReminderNumberFields and
+// the Send button both read it instead of assuming team-scope.
+let reminderContext = { kind: "team", scope: "total" };
+
 function openReminderModal(type) {
   const meta = REMINDER_META[type];
   if (!meta || !currentData) return;
   const scopeName =
     currentScope === "total" ? "all teams" : (currentData.perSheet[currentScope] || {}).name || currentScope;
+  reminderContext = { kind: "team", scope: currentScope };
   document.getElementById("reminderModalHeading").textContent = meta.heading;
   document.getElementById("reminderMessage").value = meta.message(scopeName);
   document.getElementById("reminderNumber1").value = getReminderNumber(currentScope);
@@ -2087,7 +2095,9 @@ document.addEventListener("keydown", (e) => {
 // Persist on every edit (not just on Send) — a number typed in and then
 // cancelled out of should still be there next time the modal opens.
 function persistReminderNumberFields() {
-  saveReminderNumber(currentScope, document.getElementById("reminderNumber1").value.trim());
+  const n1 = document.getElementById("reminderNumber1").value.trim();
+  if (reminderContext.kind === "project") saveProjectReminderNumber(reminderContext.key, n1);
+  else saveReminderNumber(reminderContext.scope, n1);
 }
 document.getElementById("reminderNumber1").addEventListener("input", persistReminderNumberFields);
 document.getElementById("reminderSendBtn").addEventListener("click", () => {
@@ -2099,6 +2109,396 @@ document.getElementById("reminderSendBtn").addEventListener("click", () => {
   }
   window.open(waLink(n1, message), "_blank");
   closeReminderModal();
+});
+
+// ---- Project Board ----
+// Cross-department view of shared projects — frontend-only for now (no
+// backend endpoint yet, per request). Lives entirely in localStorage, so it
+// won't survive a different browser/device the way the sheet-backed data
+// does. Each department is one of the existing team keys from
+// data.perSheet, on purpose: when this later reads from an actual "Project"
+// column in the sheets (either an alternate tab or a flag column, per the
+// request), every row here maps straight onto that — only the fetch needs
+// to change, not the render code below.
+const PROJECT_BOARD_STORAGE_KEY = "tt_project_board_v1";
+const PROJECT_REMINDER_NUMBERS_KEY = "tt_project_reminder_numbers_v1";
+
+// Mirrors lib/statusUtils.js's STATUS_LABELS — used as a fallback before
+// the dashboard's own data (currentData.statusLabels) has loaded, since the
+// Project Board can be opened before /api/tasks resolves.
+const PROJECT_STATUS_ORDER = ["no_status", "pending", "awaiting_approval", "in_progress", "standing", "completed", "overdue"];
+const STATUS_LABELS_FALLBACK = {
+  no_status: "No Status",
+  pending: "Pending",
+  awaiting_approval: "Awaiting Approval",
+  in_progress: "In Progress",
+  standing: "Standing",
+  completed: "Completed",
+  overdue: "Overdue",
+};
+function projectStatusLabel(key) {
+  return (currentData && currentData.statusLabels && currentData.statusLabels[key]) || STATUS_LABELS_FALLBACK[key] || key;
+}
+
+// Same 8 teams as config/sheets.js, used only until the real team list
+// (currentData.perSheet) has loaded — keeps the "New project" department
+// picker from opening empty on a cold page load.
+const FALLBACK_DEPARTMENTS = [
+  { key: "fo", name: "FO" },
+  { key: "rnd", name: "R&D" },
+  { key: "b2b", name: "B2B" },
+  { key: "gtmt", name: "GTMT" },
+  { key: "marketing", name: "Marketing" },
+  { key: "ecomm", name: "Ecomm" },
+  { key: "ops", name: "Ops" },
+  { key: "finance", name: "Finance" },
+];
+function allDepartments() {
+  if (currentData && currentData.perSheet) {
+    return Object.entries(currentData.perSheet).map(([key, s]) => ({ key, name: s.name }));
+  }
+  return FALLBACK_DEPARTMENTS;
+}
+function departmentName(key) {
+  const found = allDepartments().find((d) => d.key === key);
+  return found ? found.name : key;
+}
+
+// One seeded demo project, shown only the very first time the board loads
+// (i.e. the storage key has never been written at all) — so a user who
+// deletes it doesn't have it reappear on the next reload. Covers a few
+// different states at once (in progress, a stuck+commented department, an
+// untouched one, a completed one) so the feature reads clearly on first
+// look.
+function sampleProjectBoard() {
+  const today = localToday().toISOString().slice(0, 10);
+  return [
+    {
+      id: "sample-checkout-revamp",
+      name: "Checkout Revamp",
+      owner: "Aditi",
+      target: "2026-12-31",
+      createdAt: today,
+      departments: [
+        { team: "rnd", status: "in_progress", stuck: false, comment: "API contract finalized, building endpoints this week.", updatedAt: today },
+        { team: "ecomm", status: "pending", stuck: true, comment: "Waiting on R&D's API before the new flow can be wired up.", updatedAt: today },
+        { team: "marketing", status: "no_status", stuck: false, comment: "", updatedAt: "" },
+        { team: "ops", status: "completed", stuck: false, comment: "Warehouse-side packaging change is done and live.", updatedAt: today },
+      ],
+    },
+  ];
+}
+
+function loadProjectBoard() {
+  try {
+    const raw = localStorage.getItem(PROJECT_BOARD_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+    if (raw === null) return sampleProjectBoard(); // never initialized — seed the demo project
+  } catch {
+    // corrupt/blocked storage — start fresh rather than throwing on load
+  }
+  return [];
+}
+let projectBoard = loadProjectBoard();
+function saveProjectBoard() {
+  try {
+    localStorage.setItem(PROJECT_BOARD_STORAGE_KEY, JSON.stringify(projectBoard));
+  } catch {
+    // private mode / quota — board still works for this session, just won't persist
+  }
+}
+
+let projectReminderNumbers = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(PROJECT_REMINDER_NUMBERS_KEY) || "{}");
+  } catch {
+    return {};
+  }
+})();
+function getProjectReminderNumber(key) {
+  return projectReminderNumbers[key] || "";
+}
+function saveProjectReminderNumber(key, number) {
+  projectReminderNumbers[key] = number;
+  try {
+    localStorage.setItem(PROJECT_REMINDER_NUMBERS_KEY, JSON.stringify(projectReminderNumbers));
+  } catch {
+    // same as above — this session still has it, just won't persist
+  }
+}
+
+function findProjectDept(projectId, team) {
+  const project = projectBoard.find((p) => p.id === projectId);
+  if (!project) return null;
+  return project.departments.find((d) => d.team === team) || null;
+}
+
+function formatBoardDate(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function renderProjectCard(project) {
+  const stuckCount = project.departments.filter((d) => d.stuck).length;
+  const total = project.departments.length;
+  const doneCount = project.departments.filter((d) => d.status === "completed").length;
+  const summaryChip =
+    stuckCount > 0
+      ? `<span class="badge overdue">${stuckCount} stuck</span>`
+      : total > 0 && doneCount === total
+        ? `<span class="badge completed">All departments done</span>`
+        : `<span class="badge pending">${doneCount}/${total} done</span>`;
+
+  const deptOptions = allDepartments().filter((d) => !project.departments.some((pd) => pd.team === d.key));
+  const addRow = deptOptions.length
+    ? `<div class="project-add-dept">
+        <select class="select-input project-add-dept-select" data-project="${project.id}" aria-label="Add a department to ${escapeHTML(project.name)}">
+          ${deptOptions.map((d) => `<option value="${d.key}">${escapeHTML(d.name)}</option>`).join("")}
+        </select>
+        <button type="button" class="link-btn project-add-dept-btn" data-project="${project.id}">+ Add department</button>
+      </div>`
+    : "";
+
+  const rows = project.departments
+    .map((dept) => {
+      const name = escapeHTML(departmentName(dept.team));
+      const statusOptions = PROJECT_STATUS_ORDER.map(
+        (s) => `<option value="${s}" ${s === dept.status ? "selected" : ""}>${projectStatusLabel(s)}</option>`
+      ).join("");
+      return `
+      <tr class="project-dept-row${dept.stuck ? " is-stuck" : ""}" data-project="${project.id}" data-team="${dept.team}">
+        <td class="team-name">${name}</td>
+        <td>
+          <select class="select-input project-status-select" data-project="${project.id}" data-team="${dept.team}" aria-label="${name} status">
+            ${statusOptions}
+          </select>
+        </td>
+        <td>
+          <button type="button" class="badge badge-btn project-stuck-toggle ${dept.stuck ? "overdue" : "no_status"}" data-project="${project.id}" data-team="${dept.team}" title="${dept.stuck ? "Clear stuck flag" : "Flag this department as stuck"}">${dept.stuck ? "Stuck" : "Mark stuck"}</button>
+        </td>
+        <td class="project-comment-cell">
+          <textarea class="text-input project-comment-input" rows="1" data-project="${project.id}" data-team="${dept.team}" aria-label="${name} comment" placeholder="What's the hold-up / latest update…">${escapeHTML(dept.comment || "")}</textarea>
+        </td>
+        <td class="text-muted-cell project-updated-cell">${formatBoardDate(dept.updatedAt)}</td>
+        <td class="row-actions">
+          <button type="button" class="btn btn-icon-only project-remind-btn" data-project="${project.id}" data-team="${dept.team}" title="Send reminder" aria-label="Send reminder to ${name}">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </button>
+          <button type="button" class="btn btn-icon-only project-remove-dept-btn" data-project="${project.id}" data-team="${dept.team}" title="Remove department" aria-label="Remove ${name} from this project">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </td>
+      </tr>`;
+    })
+    .join("");
+
+  return `
+    <article class="project-card" data-project="${project.id}">
+      <div class="project-card-head">
+        <div class="project-card-title">
+          <h3>${escapeHTML(project.name)}</h3>
+          ${summaryChip}
+        </div>
+        <div class="project-card-meta">
+          ${project.owner ? `<span>Owner: ${escapeHTML(project.owner)}</span>` : ""}
+          ${project.target ? `<span>Target: ${formatBoardDate(project.target)}</span>` : ""}
+          <button type="button" class="btn btn-icon-only project-delete-btn" data-project="${project.id}" title="Delete project" aria-label="Delete ${escapeHTML(project.name)}">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>
+          </button>
+        </div>
+      </div>
+      ${
+        project.departments.length
+          ? `<table class="data-table project-dept-table">
+        <thead>
+          <tr><th>Department</th><th>Status</th><th>Flag</th><th>Comment</th><th>Updated</th><th></th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`
+          : `<p class="empty-note">No departments on this project yet — add one below.</p>`
+      }
+      ${addRow}
+    </article>`;
+}
+
+function updateProjectUpdatedCell(ta) {
+  const row = ta.closest(".project-dept-row");
+  const cell = row && row.querySelector(".project-updated-cell");
+  const dept = findProjectDept(ta.dataset.project, ta.dataset.team);
+  if (cell && dept) cell.textContent = formatBoardDate(dept.updatedAt);
+}
+
+function touchProjectDept(dept) {
+  dept.updatedAt = localToday().toISOString().slice(0, 10);
+}
+
+function wireProjectCardEvents(wrap) {
+  wrap.querySelectorAll(".project-status-select").forEach((sel) => {
+    sel.addEventListener("change", () => {
+      const dept = findProjectDept(sel.dataset.project, sel.dataset.team);
+      if (!dept) return;
+      dept.status = sel.value;
+      touchProjectDept(dept);
+      saveProjectBoard();
+      renderProjectBoard();
+    });
+  });
+
+  wrap.querySelectorAll(".project-stuck-toggle").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dept = findProjectDept(btn.dataset.project, btn.dataset.team);
+      if (!dept) return;
+      dept.stuck = !dept.stuck;
+      touchProjectDept(dept);
+      saveProjectBoard();
+      renderProjectBoard();
+    });
+  });
+
+  // "change" (fires on blur), not "input" — re-rendering on every keystroke
+  // would rebuild the textarea out from under the caret mid-type.
+  wrap.querySelectorAll(".project-comment-input").forEach((ta) => {
+    ta.addEventListener("change", () => {
+      const dept = findProjectDept(ta.dataset.project, ta.dataset.team);
+      if (!dept) return;
+      dept.comment = ta.value;
+      touchProjectDept(dept);
+      saveProjectBoard();
+      updateProjectUpdatedCell(ta);
+    });
+  });
+
+  wrap.querySelectorAll(".project-remind-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const project = projectBoard.find((p) => p.id === btn.dataset.project);
+      const dept = findProjectDept(btn.dataset.project, btn.dataset.team);
+      if (!project || !dept) return;
+      openProjectReminderModal(project, dept);
+    });
+  });
+
+  wrap.querySelectorAll(".project-remove-dept-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const project = projectBoard.find((p) => p.id === btn.dataset.project);
+      if (!project) return;
+      project.departments = project.departments.filter((d) => d.team !== btn.dataset.team);
+      saveProjectBoard();
+      renderProjectBoard();
+    });
+  });
+
+  wrap.querySelectorAll(".project-add-dept-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const project = projectBoard.find((p) => p.id === btn.dataset.project);
+      const select = wrap.querySelector(`.project-add-dept-select[data-project="${btn.dataset.project}"]`);
+      if (!project || !select || !select.value) return;
+      project.departments.push({ team: select.value, status: "no_status", stuck: false, comment: "", updatedAt: "" });
+      saveProjectBoard();
+      renderProjectBoard();
+    });
+  });
+
+  wrap.querySelectorAll(".project-delete-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const project = projectBoard.find((p) => p.id === btn.dataset.project);
+      if (!project) return;
+      if (!confirm(`Delete project "${project.name}"? This can't be undone.`)) return;
+      projectBoard = projectBoard.filter((p) => p.id !== btn.dataset.project);
+      saveProjectBoard();
+      renderProjectBoard();
+    });
+  });
+}
+
+function renderProjectBoard() {
+  const wrap = document.getElementById("projectBoardList");
+  if (projectBoard.length === 0) {
+    wrap.innerHTML = `<p class="empty-note">No projects yet — click "New project" to start tracking one across departments.</p>`;
+    return;
+  }
+  wrap.innerHTML = projectBoard.map(renderProjectCard).join("");
+  wireProjectCardEvents(wrap);
+}
+
+function openProjectModal() {
+  document.getElementById("projectNameInput").value = "";
+  document.getElementById("projectOwnerInput").value = "";
+  document.getElementById("projectTargetInput").value = "";
+  const picker = document.getElementById("projectDeptPicker");
+  picker.innerHTML = allDepartments()
+    .map(
+      (d) => `
+      <label class="project-dept-check">
+        <input type="checkbox" value="${d.key}" checked />
+        <span>${escapeHTML(d.name)}</span>
+      </label>`
+    )
+    .join("");
+  document.getElementById("projectModalOverlay").hidden = false;
+  document.getElementById("projectNameInput").focus();
+}
+function closeProjectModal() {
+  document.getElementById("projectModalOverlay").hidden = true;
+}
+document.getElementById("addProjectBtn").addEventListener("click", openProjectModal);
+document.getElementById("projectCancelBtn").addEventListener("click", closeProjectModal);
+document.getElementById("projectModalOverlay").addEventListener("click", (e) => {
+  if (e.target.id === "projectModalOverlay") closeProjectModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !document.getElementById("projectModalOverlay").hidden) closeProjectModal();
+});
+document.getElementById("projectCreateBtn").addEventListener("click", () => {
+  const name = document.getElementById("projectNameInput").value.trim();
+  if (!name) {
+    alert("Give the project a name.");
+    return;
+  }
+  const owner = document.getElementById("projectOwnerInput").value.trim();
+  const target = document.getElementById("projectTargetInput").value;
+  const teams = Array.from(document.querySelectorAll("#projectDeptPicker input:checked")).map((c) => c.value);
+  projectBoard.push({
+    id: `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name,
+    owner,
+    target,
+    createdAt: localToday().toISOString().slice(0, 10),
+    departments: teams.map((team) => ({ team, status: "no_status", stuck: false, comment: "", updatedAt: "" })),
+  });
+  saveProjectBoard();
+  closeProjectModal();
+  renderProjectBoard();
+});
+
+// Shares the team-reminder modal's markup/Send-via-WhatsApp flow (see
+// REMINDER_META above), but keyed per project+department and persisted to
+// localStorage instead of the server — this board has no backend yet, so
+// there's no team-scope key in reminderNumbersCache to piggyback on.
+function openProjectReminderModal(project, dept) {
+  const key = `${project.id}::${dept.team}`;
+  const deptLabel = departmentName(dept.team);
+  reminderContext = { kind: "project", key };
+  document.getElementById("reminderModalHeading").textContent = `Nudge ${deptLabel}`;
+  document.getElementById("reminderMessage").value =
+    `Reminder: please update your status/comment for *${deptLabel}* on project *${project.name}* in the Task Tracker.`;
+  document.getElementById("reminderNumber1").value = getProjectReminderNumber(key);
+  document.getElementById("reminderModalOverlay").hidden = false;
+}
+
+// ---- View switch (Dashboard / Project Board) ----
+let currentView = "dashboard"; // "dashboard" | "projects"
+document.querySelectorAll("#viewSwitch .seg-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const view = btn.dataset.view;
+    if (view === currentView) return;
+    currentView = view;
+    document.querySelectorAll("#viewSwitch .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    document.getElementById("dashboardView").hidden = view !== "dashboard";
+    document.getElementById("projectBoardPanel").hidden = view !== "projects";
+    if (view === "projects") renderProjectBoard();
+  });
 });
 
 // ---- Task list filters ----
