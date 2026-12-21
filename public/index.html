@@ -287,6 +287,9 @@
       <div class="panel-header">
         <h2>Project Board</h2>
         <div class="panel-actions">
+          <button class="btn btn-icon-only" id="projectsRefreshBtn" type="button" title="Refresh project board" aria-label="Refresh project board">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v5h-5"/></svg>
+          </button>
           <button class="btn btn-ai" id="addProjectBtn" type="button">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
             <span>New project</span>
@@ -294,7 +297,7 @@
           </button>
         </div>
       </div>
-      <p class="project-board-intro">Cross-department view of shared projects — see where each department stands and what's holding it up, and nudge whoever's stuck.</p>
+      <p class="project-board-intro">Cross-department view of shared projects, read live from each team's "Projects" tab — status, the stuck flag and notes all come straight from their rows. Use "New project" only to set an owner/target date; a project with no metadata still shows up here once a team logs a row against it.</p>
       <div id="projectBoardList"></div>
     </section>
   </div>
@@ -306,16 +309,14 @@
         <span>New Project</span>
       </h3>
       <label class="modal-label" for="projectNameInput">Project name</label>
-      <input class="text-input modal-input" id="projectNameInput" type="text" placeholder="e.g. Checkout Revamp" />
+      <input class="text-input modal-input" id="projectNameInput" type="text" placeholder="e.g. Checkout Revamp — must match the Project column teams use" />
       <label class="modal-label" for="projectOwnerInput">Owner</label>
       <input class="text-input modal-input" id="projectOwnerInput" type="text" placeholder="Who's driving this" />
       <label class="modal-label" for="projectTargetInput">Target date</label>
       <input class="text-input modal-input" id="projectTargetInput" type="date" />
-      <label class="modal-label">Departments involved</label>
-      <div class="project-dept-picker" id="projectDeptPicker"></div>
       <div class="modal-actions">
         <button class="btn" id="projectCancelBtn" type="button">Cancel</button>
-        <button class="btn btn-ai" id="projectCreateBtn" type="button">Create project<span class="btn-ai-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
+        <button class="btn btn-ai" id="projectCreateBtn" type="button"><span id="projectCreateLabel">Create project</span><span class="btn-ai-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
       </div>
     </div>
   </div>

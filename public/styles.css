@@ -1912,50 +1912,24 @@ button.badge-btn.active { box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 
 .project-delete-btn { width: 29px; height: 29px; color: var(--text-muted); }
 .project-delete-btn:hover { color: var(--status-overdue); }
 
-table.project-dept-table th:nth-child(4) { width: 34%; }
+table.project-dept-table th:nth-child(3) { width: 38%; }
 .project-dept-row.is-stuck { background: color-mix(in srgb, var(--status-overdue) 6%, transparent); }
 .project-dept-row.is-stuck:hover { background: color-mix(in srgb, var(--status-overdue) 10%, transparent); }
-.project-status-select { min-width: 148px; }
+.project-stuck-pill { margin-left: 6px; }
+.project-status-breakdown { margin-top: 4px; font-size: 11.5px; }
 .project-comment-cell { min-width: 220px; }
-.project-comment-input {
-  width: 100%;
-  box-sizing: border-box;
-  resize: vertical;
-  min-height: 34px;
-  line-height: 1.45;
-  font-family: var(--font-body);
+.project-notes-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
 }
+.project-notes-list li + li { margin-top: 4px; }
 .project-updated-cell { white-space: nowrap; }
 .row-actions { display: flex; gap: 2px; white-space: nowrap; }
 .row-actions .btn-icon-only { width: 29px; height: 29px; }
-.project-remove-dept-btn:hover { color: var(--status-overdue); }
 .project-remind-btn:hover { color: #25d366; }
-
-.project-add-dept {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--border);
-}
-.project-add-dept-select { max-width: 200px; }
-
-.project-dept-picker {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px 14px;
-  margin-top: 4px;
-}
-.project-dept-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-.project-dept-check input { accent-color: var(--accent-violet); width: 15px; height: 15px; cursor: pointer; }
 
 @media (max-width: 640px) {
   .project-dept-table, .project-dept-table thead { display: none; }

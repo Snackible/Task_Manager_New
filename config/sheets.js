@@ -25,6 +25,17 @@
 // `csvUrl` can also be a function (resolved fresh on every fetch, e.g.
 // monthlyTabCsvUrl) for a team whose tab changes over time instead of a
 // fixed string/array — see the Marketing entry below.
+//
+// Project Board: any team can additionally create a tab literally named
+// "Projects" in the SAME spreadsheet as their daily tracker (no config
+// change needed here — see lib/projectBoard.js, which resolves each team's
+// spreadsheet automatically). It needs the same header row as above, plus
+// one more required column:
+//   Project | Task | Assigned to | Deadline | Status | Notes
+// Any row with "Project" filled in gets pulled onto that project's card on
+// the Project Board, grouped by department; a blank "Project" cell (or no
+// "Projects" tab at all) just means that team hasn't logged anything there
+// yet — nothing else needs to change for a team to start using it.
 
 import { monthlyTabCsvUrl } from "../lib/sheetsClient.js";
 import { fetchEcommPlannerRows } from "../lib/ecommPlanner.js";

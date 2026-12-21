@@ -1,4 +1,5 @@
 import { clearCache } from "../lib/dashboardData.js";
+import { invalidateProjectBoardCache } from "../lib/projectBoard.js";
 
 // Best-effort on Vercel: this only clears the cache of whichever function
 // instance happens to handle this request. It does nothing for other warm
@@ -12,5 +13,6 @@ export default async function handler(req, res) {
     return;
   }
   clearCache();
+  invalidateProjectBoardCache();
   res.status(204).end();
 }
