@@ -297,7 +297,8 @@
           </button>
         </div>
       </div>
-      <p class="project-board-intro">Cross-department view of shared projects, read live from each team's "Projects" tab — status, the stuck flag and notes all come straight from their rows. Use "New project" only to set an owner/target date; a project with no metadata still shows up here once a team logs a row against it.</p>
+      <p class="project-board-intro">Cross-department view of shared projects, read live from each team's "Projects" tab — status, the stuck flag and notes all come straight from their rows. Create projects here: each one becomes a pill in the Project dropdown on the departments you pick, so teams tag their rows from that list.</p>
+      <p class="project-sync-note" id="projectSyncNote" role="status" hidden></p>
       <div id="projectBoardList"></div>
     </section>
   </div>
@@ -309,7 +310,10 @@
         <span>New Project</span>
       </h3>
       <label class="modal-label" for="projectNameInput">Project name</label>
-      <input class="text-input modal-input" id="projectNameInput" type="text" placeholder="e.g. Checkout Revamp — must match the Project column teams use" />
+      <input class="text-input modal-input" id="projectNameInput" type="text" placeholder="e.g. Checkout Revamp" />
+      <label class="modal-label">Departments</label>
+      <div class="project-dept-picker" id="projectTeamPicker"></div>
+      <p class="modal-hint">Saving adds this name as a pill in the Project dropdown on each ticked department's Projects tab (the tab is created if it doesn't exist yet).</p>
       <label class="modal-label" for="projectOwnerInput">Owner</label>
       <input class="text-input modal-input" id="projectOwnerInput" type="text" placeholder="Who's driving this" />
       <label class="modal-label" for="projectTargetInput">Target date</label>

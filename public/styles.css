@@ -1931,6 +1931,46 @@ table.project-dept-table th:nth-child(3) { width: 38%; }
 .row-actions .btn-icon-only { width: 29px; height: 29px; }
 .project-remind-btn:hover { color: #25d366; }
 
+.project-team-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.project-team-pill {
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent-violet) 40%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-violet) 10%, transparent);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.project-sync-note {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.project-sync-note.has-problems {
+  border-color: color-mix(in srgb, var(--status-overdue) 45%, var(--border));
+  background: color-mix(in srgb, var(--status-overdue) 6%, transparent);
+}
+.project-dept-picker {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 14px;
+  margin-top: 4px;
+}
+.project-dept-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.project-dept-check input { accent-color: var(--accent-violet); width: 15px; height: 15px; cursor: pointer; }
+.modal-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-muted); }
+
 @media (max-width: 640px) {
   .project-dept-table, .project-dept-table thead { display: none; }
   .project-dept-table tbody, .project-dept-table tr, .project-dept-table td { display: block; width: 100%; }

@@ -1,16 +1,14 @@
-import { getProjectBoardFromSheets, mergeProjectBoard, normalizeProjectKey } from "../lib/projectBoard.js";
-import { loadAllProjectMeta, saveProjectMeta, deleteProjectMeta } from "../lib/projectMetaStore.js";
+import { loadProjectBoard, saveProject, removeProject } from "../lib/projectBoard.js";
 import { requireSession } from "../lib/session.js";
 
 // Reading the board stays unauthenticated, same reasoning as api/tasks.js —
 // it's just another view of the same task data. Creating/editing/deleting a
-// project's metadata (owner/target date) is a real write, so that part
-// stays session-gated, same as api/report.js's POST.
+// project also rewrites the Project dropdown in the teams' sheets, so that
+// part stays session-gated, same as api/report.js's POST.
 export default async function handler(req, res) {
   if (req.method === "GET") {
     try {
-      const [sheetProjects, meta] = await Promise.all([getProjectBoardFromSheets(), loadAllProjectMeta()]);
-      res.status(200).json({ projects: mergeProjectBoard(sheetProjects, meta) });
+      res.status(200).json(await loadProjectBoard());
     } catch (err) {
       console.error("[projects] load failed:", err);
       res.status(500).json({ error: err.message });
@@ -27,14 +25,7 @@ export default async function handler(req, res) {
         res.status(400).json({ error: "Body must include name" });
         return;
       }
-      const key = normalizeProjectKey(name);
-      const meta = await saveProjectMeta(key, {
-        name,
-        owner: req.body.owner,
-        target: req.body.target,
-      });
-      const sheetProjects = await getProjectBoardFromSheets();
-      res.status(200).json({ projects: mergeProjectBoard(sheetProjects, meta) });
+      res.status(200).json(await saveProject({ name, owner: req.body.owner, target: req.body.target, teams: req.body.teams }));
     } catch (err) {
       console.error("[projects] save failed:", err);
       res.status(500).json({ error: err.message });
@@ -49,9 +40,7 @@ export default async function handler(req, res) {
         res.status(400).json({ error: "Query must include key" });
         return;
       }
-      const meta = await deleteProjectMeta(key);
-      const sheetProjects = await getProjectBoardFromSheets();
-      res.status(200).json({ projects: mergeProjectBoard(sheetProjects, meta) });
+      res.status(200).json(await removeProject(key));
     } catch (err) {
       console.error("[projects] delete failed:", err);
       res.status(500).json({ error: err.message });

@@ -2186,6 +2186,7 @@ function escapeAttr(s) {
 }
 
 let currentProjects = null; // last-fetched board, or null if never loaded
+let projectTeams = []; // [{key, name}] — every department a project can be assigned to
 let projectsLoading = false;
 let projectsLoadError = null;
 
@@ -2193,6 +2194,7 @@ async function fetchProjectBoard() {
   const res = await fetch("/api/projects");
   if (!res.ok) throw new Error(`API error ${res.status}`);
   const json = await res.json();
+  projectTeams = json.teams || projectTeams;
   return json.projects || [];
 }
 
@@ -2212,6 +2214,26 @@ async function loadAndRenderProjectBoard({ force = false } = {}) {
   }
   projectsLoading = false;
   renderProjectBoard();
+}
+
+// One line under the board header saying what happened to each team's Project
+// dropdown after a save/delete — a team whose sheet isn't writable yet
+// shouldn't be silent, since its pill won't have appeared.
+function showPillSyncNote(results) {
+  const note = document.getElementById("projectSyncNote");
+  if (!note) return;
+  if (!results || results.length === 0) {
+    note.hidden = true;
+    return;
+  }
+  const ok = results.filter((r) => r.status === "synced" || r.status === "created");
+  const problems = results.filter((r) => r.status !== "synced" && r.status !== "created");
+  const parts = [];
+  if (ok.length) parts.push(`Project dropdown updated for ${ok.map((r) => r.teamName).join(", ")}.`);
+  if (problems.length) parts.push(`Not updated: ${problems.map((r) => `${r.teamName} (${r.detail})`).join("; ")}.`);
+  note.textContent = parts.join(" ");
+  note.classList.toggle("has-problems", problems.length > 0);
+  note.hidden = false;
 }
 
 function statusBreakdownText(counts) {
@@ -2259,6 +2281,13 @@ function renderProjectCard(project) {
       </button>`
     : "";
 
+  const teamPills = (project.teams || [])
+    .map((key) => {
+      const team = projectTeams.find((t) => t.key === key);
+      return `<span class="project-team-pill">${escapeHTML(team ? team.name : key)}</span>`;
+    })
+    .join("");
+
   const rows = departments
     .map((dept) => {
       const worst = worstProjectStatus(dept.statusCounts);
@@ -2295,6 +2324,7 @@ function renderProjectCard(project) {
           ${deleteBtn}
         </div>
       </div>
+      ${teamPills ? `<div class="project-team-pills" aria-label="Departments on this project">${teamPills}</div>` : ""}
       ${
         departments.length
           ? `<table class="data-table project-dept-table">
@@ -2317,7 +2347,7 @@ function wireProjectCardEvents(wrap) {
     btn.addEventListener("click", async () => {
       if (
         !confirm(
-          "Remove this project's owner/target? Any sheet rows tagged to it aren't affected — it'll reappear if a team still logs against it."
+          "Remove this project from the dashboard? Its pill is taken out of the teams' Project dropdowns (unless a team's rows still use it). Sheet rows are never deleted."
         )
       ) {
         return;
@@ -2328,6 +2358,7 @@ function wireProjectCardEvents(wrap) {
         const json = await res.json();
         currentProjects = json.projects || [];
         renderProjectBoard();
+        showPillSyncNote(json.pillSync);
       } catch (err) {
         alert("Couldn't remove: " + err.message);
       }
@@ -2364,9 +2395,19 @@ function openProjectModal({ key = null, name = "", lockName = false } = {}) {
   const nameInput = document.getElementById("projectNameInput");
   nameInput.value = name;
   nameInput.disabled = lockName;
-  document.querySelector("#projectModalTitle span").textContent = lockName ? "Set Owner / Target" : "New Project";
+  document.querySelector("#projectModalTitle span").textContent = lockName ? "Edit Project" : "New Project";
   document.getElementById("projectCreateLabel").textContent = lockName ? "Save" : "Create project";
   const existing = key ? (currentProjects || []).find((p) => p.key === key) : null;
+  const assigned = new Set((existing && existing.teams) || []);
+  document.getElementById("projectTeamPicker").innerHTML = projectTeams
+    .map(
+      (t) => `
+      <label class="project-dept-check">
+        <input type="checkbox" value="${escapeAttr(t.key)}" ${assigned.has(t.key) ? "checked" : ""} />
+        <span>${escapeHTML(t.name)}</span>
+      </label>`
+    )
+    .join("");
   document.getElementById("projectOwnerInput").value = existing?.owner || "";
   document.getElementById("projectTargetInput").value = existing?.target || "";
   document.getElementById("projectModalOverlay").hidden = false;
@@ -2392,19 +2433,22 @@ document.getElementById("projectCreateBtn").addEventListener("click", async () =
   }
   const owner = document.getElementById("projectOwnerInput").value.trim();
   const target = document.getElementById("projectTargetInput").value;
+  const teams = Array.from(document.querySelectorAll("#projectTeamPicker input:checked")).map((c) => c.value);
   const btn = document.getElementById("projectCreateBtn");
   btn.disabled = true;
   try {
     const res = await fetch("/api/projects", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, owner, target }),
+      body: JSON.stringify({ name, owner, target, teams }),
     });
     if (!res.ok) throw new Error(`API error ${res.status}`);
     const json = await res.json();
     currentProjects = json.projects || [];
+    projectTeams = json.teams || projectTeams;
     closeProjectModal();
     renderProjectBoard();
+    showPillSyncNote(json.pillSync);
   } catch (err) {
     alert("Couldn't save: " + err.message);
   } finally {
